@@ -132,6 +132,33 @@ paths:
               example:
                 message: Error interno del servidor
   /api/users/me:
+    get:
+      tags: [Users]
+      summary: Datos del usuario conectado
+      description: Devuelve el usuario del token (sin la contraseña cifrada).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Usuario conectado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+        '401':
+          description: Falta el token, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: No autorizado
+        '404':
+          description: El usuario del token ya no existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     patch:
       tags: [Users]
       summary: Editar los datos del usuario conectado
@@ -172,6 +199,114 @@ paths:
                 $ref: '#/components/schemas/ErrorValidacion'
         '401':
           description: Falta el token o no es válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [Users]
+      summary: Ver un usuario por su id
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Usuario encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+        '400':
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Falta el token o no es válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Usuario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      tags: [Users]
+      summary: Editar nombre o email de un usuario (solo el propio)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 2
+                email:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          description: Usuario actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+        '400':
+          description: Datos no válidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+        '401':
+          description: Falta el token o no es válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El id no es el del usuario del token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Solo puedes modificar tu propio usuario
+        '409':
+          description: El email ya está en uso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags: [Users]
+      summary: Borrar un usuario (solo el propio)
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Usuario borrado
+        '401':
+          description: Falta el token o no es válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El id no es el del usuario del token.
           content:
             application/json:
               schema:

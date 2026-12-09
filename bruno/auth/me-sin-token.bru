@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/auth/me
+  url: {{baseUrl}}/api/users/me
   body: none
   auth: none
 }
@@ -13,4 +13,3 @@ get {
 assert {
   res.status: eq 401
 }
-
