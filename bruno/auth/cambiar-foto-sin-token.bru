@@ -1,0 +1,19 @@
+meta {
+  name: Cambiar foto - sin token (401)
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/users/me/foto
+  body: multipartForm
+  auth: none
+}
+
+body:multipart-form {
+  foto: @file(archivos/foto-prueba.png)
+}
+
+assert {
+  res.status: eq 401
+}

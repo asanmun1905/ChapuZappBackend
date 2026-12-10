@@ -11,5 +11,10 @@ export const env = {
   JWT_SECRET: required(process.env.JWT_SECRET, 'JWT_SECRET'),
   DATABASE_URL: required(process.env.DATABASE_URL, 'DATABASE_URL'),
   BCRYPT_SALT_ROUNDS: Number(process.env.BCRYPT_SALT_ROUNDS ?? 10),
+  CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME ?? '',
+  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY ?? '',
+  CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET ?? '',
 };
+
+
 

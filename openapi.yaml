@@ -203,6 +203,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/users/me/foto:
+    put:
+      tags: [Users]
+      summary: Cambiar la foto de perfil del usuario conectado
+      description: Recibe una imagen JPG, PNG o WebP de 2 MB como máximo en el campo "foto", la sube a Cloudinary (carpeta chapuzapp/usuarios, nombre usuario-ID) y guarda su dirección en el campo foto. Como el nombre es siempre el mismo, la foto anterior se sustituye.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [foto]
+              properties:
+                foto:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Foto cambiada; devuelve el usuario con la nueva dirección
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+        '400':
+          description: Falta la foto, no es JPG/PNG/WebP o pasa de 2 MB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: La foto debe ser JPG, PNG o WebP
+        '401':
+          description: Falta el token o no es válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Cloudinary no ha podido guardar la imagen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: No se ha podido subir la foto
   /api/users/{id}:
     parameters:
       - name: id

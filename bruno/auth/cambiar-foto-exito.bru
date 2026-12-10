@@ -1,0 +1,24 @@
+meta {
+  name: Cambiar foto - éxito (200)
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/api/users/me/foto
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  foto: @file(archivos/foto-prueba.png)
+}
+
+assert {
+  res.status: eq 200
+  res.body.foto: contains res.cloudinary.com
+}
