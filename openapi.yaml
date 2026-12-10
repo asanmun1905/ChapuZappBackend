@@ -2,11 +2,22 @@ openapi: 3.0.3
 info:
   title: ChapuZapp API
   version: 1.0.0
-  description: API REST de ChapuZapp.
+  description: |
+    Contrato para la web y Android. Las operaciones etiquetadas como «Borrador»
+    son propuestas para las historias vinculadas y todavía no están disponibles.
+
+    Los errores operativos devuelven `{ message }`. Los errores de validación
+    de Zod devuelven `{ errors: { formErrors, fieldErrors } }`.
+    Los listados paginados usan `{ data, pagination: { page, limit, total, totalPages } }`.
+    Las listas sin paginación devuelven un array directamente.
 servers:
+  - url: /
+    description: Servidor que sirve esta documentación
   - url: http://localhost:3000
-    description: Local
+    description: Desarrollo local
 tags:
+  - name: Salud
+    description: Estado del proceso HTTP
   - name: Auth
     description: Registro e inicio de sesión
   - name: Users
@@ -17,12 +28,34 @@ tags:
     description: Búsqueda, filtros, paginación y detalle de profesionales
   - name: Sectores
     description: Listado de sectores de actividad
+  - name: Borrador · Reseñas
+    description: Propuesta pendiente de implementación (SCRUM-77).
+  - name: Borrador · Agenda
+    description: Propuesta pendiente de implementación (SCRUM-78).
+  - name: Borrador · Chat
+    description: Propuesta pendiente de implementación (SCRUM-80).
 paths:
+  /health:
+    get:
+      tags: [Salud]
+      summary: Comprobar si el servidor responde
+      responses:
+        '200':
+          description: Servidor activo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
   /api/auth/register:
     post:
       tags: [Auth]
       summary: Registrar un usuario
-      description: Crea una cuenta nueva. La contraseña se guarda cifrada con bcrypt y nunca se devuelve.
+      description: Crea una cuenta nueva. La contraseña se almacena como hash bcrypt y nunca se devuelve.
       requestBody:
         required: true
         content:
@@ -72,6 +105,8 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Email ya registrado
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /api/auth/login:
     post:
       tags: [Auth]
@@ -131,11 +166,31 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Error interno del servidor
+  /api/users:
+    get:
+      tags: [Users]
+      summary: Listar usuarios
+      description: Devuelve los usuarios ordenados por idUsuario ascendente.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de usuarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Usuario'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /api/users/me:
     get:
       tags: [Users]
       summary: Datos del usuario conectado
-      description: Devuelve el usuario del token (sin la contraseña cifrada).
+      description: Devuelve el usuario del token (sin el hash de la contraseña).
       security:
         - bearerAuth: []
       responses:
@@ -159,6 +214,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
     patch:
       tags: [Users]
       summary: Editar los datos del usuario conectado
@@ -203,6 +260,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/UsuarioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /api/users/me/foto:
     put:
       tags: [Users]
@@ -237,13 +298,11 @@ paths:
               example:
                 message: La foto debe ser JPG, PNG o WebP
         '401':
-          description: Falta el token o no es válido.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/NoAutorizado'
+        '404':
+          $ref: '#/components/responses/UsuarioNoEncontrado'
         '502':
-          description: Cloudinary no ha podido guardar la imagen
+          description: No se ha podido subir la foto o guardar su dirección
           content:
             application/json:
               schema:
@@ -287,6 +346,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
     patch:
       tags: [Users]
       summary: Editar nombre o email de un usuario (solo el propio)
@@ -313,11 +374,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Usuario'
         '400':
-          description: Datos no válidos
+          description: ID inválido o datos no válidos
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorValidacion'
+                $ref: '#/components/schemas/ErrorDeSolicitud'
         '401':
           description: Falta el token o no es válido.
           content:
@@ -338,6 +399,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
     delete:
       tags: [Users]
       summary: Borrar un usuario (solo el propio)
@@ -358,11 +421,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /api/citas/disponibilidad:
     get:
       tags: [Citas]
       summary: Franjas libres de un profesional en un día
-      description: Devuelve las franjas libres de 1 hora de un profesional para una fecha, a partir de sus horarios. Se descartan las franjas ya ocupadas por una cita programada y las que ya han empezado. Todas las horas están en UTC. Si el profesional no trabaja ese día, la lista sale vacía.
+      description: Devuelve las franjas libres de 1 hora de un profesional para una fecha, a partir de sus horarios. Se descartan las franjas ya ocupadas por una cita programada y las que ya han empezado. Todas las horas están en UTC. Cada franja devuelta está libre y contiene inicio y fin. Si no hay franjas libres, la lista sale vacía.
       security:
         - bearerAuth: []
       parameters:
@@ -424,11 +489,13 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Profesional no encontrado
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /api/citas:
     post:
       tags: [Citas]
       summary: Reservar una cita
-      description: Reserva una franja libre de un profesional para el cliente conectado. Solo pueden reservar usuarios con rol CLIENTE. La hora de inicio debe ser en punto, futura y estar entre las franjas libres (ver disponibilidad). La cita se crea ocupando 1 hora y queda en estado PROGRAMADA. Todas las horas están en UTC.
+      description: Reserva una franja libre de un profesional para el cliente conectado. Solo pueden reservar usuarios con rol CLIENTE. La hora de inicio debe ser en punto, futura y estar entre las franjas libres (ver disponibilidad). La cita se crea ocupando 1 hora y queda en estado PROGRAMADA. El cuerpo admite únicamente profesionalId, servicioId e inicio. Todas las horas están en UTC.
       security:
         - bearerAuth: []
       requestBody:
@@ -499,11 +566,13 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 message: La franja seleccionada no está disponible
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /api/citas/mias:
     get:
       tags: [Citas]
       summary: Mis citas
-      description: Lista las citas del usuario conectado con el servicio y el profesional incluidos. Con tipo=proximas devuelve las citas programadas que aún no han empezado, de la más cercana a la más lejana. Con tipo=pasadas devuelve el historial (citas que ya pasaron o que se han cancelado), de la más reciente a la más antigua. Sin tipo devuelve todas.
+      description: Lista las citas del usuario conectado con el servicio y el profesional incluidos. Con tipo=proximas devuelve las citas programadas que aún no han empezado, de la más cercana a la más lejana. Con tipo=pasadas devuelve el historial (citas que ya pasaron o que se han cancelado), de la más reciente a la más antigua. Sin tipo devuelve todas de la más reciente a la más antigua.
       security:
         - bearerAuth: []
       parameters:
@@ -555,6 +624,8 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 message: No autorizado
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /api/citas/{id}/cancelar:
     patch:
       tags: [Citas]
@@ -629,11 +700,13 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 message: La cita ya está cancelada
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /api/profesionales:
     get:
       tags: [Profesionales]
       summary: Listar y buscar profesionales
-      description: Devuelve un listado paginado de profesionales aplicando búsqueda por texto, filtros y ordenación directamente en la base de datos.
+      description: Devuelve un listado paginado de profesionales. Conserva la página solicitada aunque supere totalPages. Si no hay resultados, totalPages es 0.
       parameters:
         - name: q
           in: query
@@ -660,7 +733,8 @@ paths:
           description: Precio máximo de al menos uno de sus servicios.
           schema:
             type: number
-            minimum: 0.01
+            minimum: 0
+            exclusiveMinimum: true
         - name: valoracionMin
           in: query
           required: false
@@ -707,6 +781,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorValidacion'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /api/profesionales/{id}:
     get:
       tags: [Profesionales]
@@ -742,11 +818,13 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Profesional no encontrado
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /api/sectores:
     get:
       tags: [Sectores]
       summary: Listar sectores
-      description: Devuelve todos los sectores disponibles ordenados alfabéticamente.
+      description: Devuelve todos los sectores disponibles ordenados por nombre.
       responses:
         '200':
           description: Listado de sectores
@@ -756,7 +834,757 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Sector'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  # Propuestas para las historias vinculadas. No están montadas en Express.
+  /api/citas/{citaId}/resena:
+    post:
+      tags:
+        - Borrador · Reseñas
+      summary: Reseñar una cita completada
+      description: Pendiente de implementación (SCRUM-77). Requiere rol CLIENTE y ser titular de la cita. Crea una
+        sola reseña por cita y actualiza la valoración media del profesional.
+      x-status: planned
+      x-jira: SCRUM-77
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: citaId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - puntuacion
+              properties:
+                puntuacion:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                comentario:
+                  type: string
+                  nullable: true
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resena'
+        '400':
+          description: Cita o cuerpo no válidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no es el cliente de la cita.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Cita inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: La cita no está completada o ya tiene reseña.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/profesionales/{id}/resenas:
+    get:
+      tags:
+        - Borrador · Reseñas
+      summary: Listar reseñas de un profesional
+      description: Pendiente de implementación (SCRUM-77). Devuelve las reseñas del profesional paginadas.
+      x-status: planned
+      x-jira: SCRUM-77
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 10
+            maximum: 50
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResenasPaginadas'
+        '400':
+          description: Parámetros no válidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '404':
+          description: Profesional inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/profesionales/me/agenda:
+    get:
+      tags:
+        - Borrador · Agenda
+      summary: Consultar la agenda del profesional conectado
+      description: Pendiente de implementación (SCRUM-78). Devuelve solo las citas del profesional autenticado. Las
+        fechas desde y hasta delimitan un rango inclusivo de días UTC.
+      x-status: planned
+      x-jira: SCRUM-78
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: desde
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: hasta
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cita'
+        '400':
+          description: Rango de fechas no válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no tiene rol PROFESIONAL o el recurso pertenece a otro profesional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/profesionales/me/agenda/citas/{id}/estado:
+    patch:
+      tags:
+        - Borrador · Agenda
+      summary: Cambiar el estado de una cita de la agenda
+      description: Pendiente de implementación (SCRUM-78). Permite aceptar una cita pendiente, rechazarla o marcar
+        una cita programada como completada.
+      x-status: planned
+      x-jira: SCRUM-78
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - estado
+              properties:
+                estado:
+                  type: string
+                  enum:
+                    - PROGRAMADA
+                    - CANCELADA
+                    - COMPLETADA
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cita'
+        '400':
+          description: ID o estado no válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no tiene rol PROFESIONAL o el recurso pertenece a otro profesional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Cita inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Transición de estado no permitida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/profesionales/me/horario:
+    get:
+      tags:
+        - Borrador · Agenda
+      summary: Consultar el horario semanal propio
+      description: Pendiente de implementación (SCRUM-78). Devuelve los turnos semanales del profesional autenticado.
+      x-status: planned
+      x-jira: SCRUM-78
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Horario'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no tiene rol PROFESIONAL o el recurso pertenece a otro profesional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    put:
+      tags:
+        - Borrador · Agenda
+      summary: Guardar el horario semanal propio
+      description: Pendiente de implementación (SCRUM-78). Sustituye el horario semanal. Los días sin turnos quedan
+        sin disponibilidad.
+      x-status: planned
+      x-jira: SCRUM-78
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - tramos
+              properties:
+                tramos:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/TramoHorario'
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Horario'
+        '400':
+          description: Tramos no válidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no tiene rol PROFESIONAL o el recurso pertenece a otro profesional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/profesionales/me/dias-bloqueados:
+    get:
+      tags:
+        - Borrador · Agenda
+      summary: Listar días bloqueados
+      description: Pendiente de implementación (SCRUM-78). Devuelve los días bloqueados del profesional autenticado.
+      x-status: planned
+      x-jira: SCRUM-78
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DiaBloqueado'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no tiene rol PROFESIONAL o el recurso pertenece a otro profesional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      tags:
+        - Borrador · Agenda
+      summary: Bloquear un día
+      description: Pendiente de implementación (SCRUM-78). Impide ofrecer nuevas franjas de reserva para ese día.
+      x-status: planned
+      x-jira: SCRUM-78
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - fecha
+              properties:
+                fecha:
+                  type: string
+                  format: date
+                motivo:
+                  type: string
+                  nullable: true
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiaBloqueado'
+        '400':
+          description: Fecha o cuerpo no válidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no tiene rol PROFESIONAL o el recurso pertenece a otro profesional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: El día ya está bloqueado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/profesionales/me/dias-bloqueados/{fecha}:
+    delete:
+      tags:
+        - Borrador · Agenda
+      summary: Desbloquear un día
+      description: Pendiente de implementación (SCRUM-78). Elimina el bloqueo de la fecha del profesional autenticado.
+      x-status: planned
+      x-jira: SCRUM-78
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fecha
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '204':
+          description: Operación correcta sin cuerpo
+        '400':
+          description: Fecha no válida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no tiene rol PROFESIONAL o el recurso pertenece a otro profesional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Día bloqueado inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/conversaciones:
+    get:
+      tags:
+        - Borrador · Chat
+      summary: Listar mis conversaciones
+      description: Pendiente de implementación (SCRUM-80). Devuelve las conversaciones del usuario, su último mensaje
+        y el número de no leídos.
+      x-status: planned
+      x-jira: SCRUM-80
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConversacionResumen'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      tags:
+        - Borrador · Chat
+      summary: Abrir o crear una conversación
+      description: Pendiente de implementación (SCRUM-80). Abre la conversación existente o crea una entre un cliente
+        y un profesional. interlocutorId es idUsuario.
+      x-status: planned
+      x-jira: SCRUM-80
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - interlocutorId
+              properties:
+                interlocutorId:
+                  type: integer
+                  minimum: 1
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversacionResumen'
+        '400':
+          description: Identificador no válido o pareja de roles no admitida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Interlocutor inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/conversaciones/{id}/mensajes:
+    get:
+      tags:
+        - Borrador · Chat
+      summary: Listar mensajes de una conversación
+      description: Pendiente de implementación (SCRUM-80). Devuelve mensajes del más reciente al más antiguo, ordenados
+        por fecha. Solo pueden consultar los participantes.
+      x-status: planned
+      x-jira: SCRUM-80
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 10
+            maximum: 50
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MensajesPaginados'
+        '400':
+          description: Parámetros no válidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no participa en la conversación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Conversación inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      tags:
+        - Borrador · Chat
+      summary: Enviar un mensaje
+      description: Pendiente de implementación (SCRUM-80). El emisor se obtiene del JWT y debe participar en la conversación.
+      x-status: planned
+      x-jira: SCRUM-80
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - texto
+              properties:
+                texto:
+                  type: string
+                  minLength: 1
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '400':
+          description: ID o texto no válidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no participa en la conversación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Conversación inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/conversaciones/{id}/leidos:
+    patch:
+      tags:
+        - Borrador · Chat
+      summary: Marcar los mensajes recibidos como leídos
+      description: Pendiente de implementación (SCRUM-80). Marca como leídos los mensajes recibidos por el usuario
+        conectado en esa conversación.
+      x-status: planned
+      x-jira: SCRUM-80
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '204':
+          description: Operación correcta sin cuerpo
+        '400':
+          description: ID no válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no participa en la conversación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Conversación inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
 components:
+  responses:
+    NoAutorizado:
+      description: Falta el JWT, no es válido o ha caducado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UsuarioNoEncontrado:
+      description: Usuario no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    IdInvalido:
+      description: ID inválido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ErrorInterno:
+      description: Error interno del servidor.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   securitySchemes:
     bearerAuth:
       type: http
@@ -812,6 +1640,7 @@ components:
           format: uri
     LoginResponse:
       type: object
+      required: [token, usuario]
       properties:
         token:
           type: string
@@ -820,6 +1649,7 @@ components:
           $ref: '#/components/schemas/Usuario'
     Usuario:
       type: object
+      required: [idUsuario, nombre, email, rol, telefono, ciudad, foto, creadoEn]
       properties:
         idUsuario:
           type: integer
@@ -842,16 +1672,23 @@ components:
         creadoEn:
           type: string
           format: date-time
+    ErrorDeSolicitud:
+      oneOf:
+        - $ref: '#/components/schemas/Error'
+        - $ref: '#/components/schemas/ErrorValidacion'
     Error:
       type: object
+      required: [message]
       properties:
         message:
           type: string
     ErrorValidacion:
       type: object
+      required: [errors]
       properties:
         errors:
           type: object
+          required: [formErrors, fieldErrors]
           properties:
             formErrors:
               type: array
@@ -865,7 +1702,7 @@ components:
                   type: string
     EstadoCita:
       type: string
-      enum: [PROGRAMADA, CANCELADA]
+      enum: [PENDIENTE, PROGRAMADA, COMPLETADA, CANCELADA]
     CrearCitaRequest:
       type: object
       additionalProperties: false
@@ -884,6 +1721,7 @@ components:
           description: Inicio de la cita, en UTC y en hora en punto (por ejemplo 2026-12-01T10:00:00Z).
     Franja:
       type: object
+      required: [inicio, fin]
       properties:
         inicio:
           type: string
@@ -893,6 +1731,7 @@ components:
           format: date-time
     Disponibilidad:
       type: object
+      required: [profesionalId, fecha, franjas]
       properties:
         profesionalId:
           type: integer
@@ -905,6 +1744,7 @@ components:
             $ref: '#/components/schemas/Franja'
     Cita:
       type: object
+      required: [idCita, clienteId, profesionalId, servicioId, inicio, fin, estado, creadoEn]
       properties:
         idCita:
           type: integer
@@ -927,6 +1767,7 @@ components:
           format: date-time
     CitaDetalle:
       type: object
+      required: [idCita, inicio, fin, estado, servicio, profesional]
       properties:
         idCita:
           type: integer
@@ -959,6 +1800,7 @@ components:
               nullable: true
     Sector:
       type: object
+      required: [idSector, nombre]
       properties:
         idSector:
           type: integer
@@ -966,6 +1808,7 @@ components:
           type: string
     Servicio:
       type: object
+      required: [idServicio, nombre, descripcion, precio, duracionMin]
       properties:
         idServicio:
           type: integer
@@ -980,6 +1823,7 @@ components:
           type: integer
     Horario:
       type: object
+      required: [idHorario, diaSemana, horaInicio, horaFin]
       properties:
         idHorario:
           type: integer
@@ -993,6 +1837,7 @@ components:
           type: string
     ProfesionalResumen:
       type: object
+      required: [idProfesional, nombre, ciudad, foto, sector, descripcion, direccion, valoracionMedia, servicios]
       properties:
         idProfesional:
           type: integer
@@ -1029,6 +1874,7 @@ components:
                 type: integer
     ProfesionalDetalle:
       type: object
+      required: [idProfesional, nombre, telefono, ciudad, foto, sector, descripcion, direccion, valoracionMedia, creadoEn, servicios, horarios]
       properties:
         idProfesional:
           type: integer
@@ -1066,6 +1912,7 @@ components:
             $ref: '#/components/schemas/Horario'
     Paginacion:
       type: object
+      required: [page, limit, total, totalPages]
       properties:
         page:
           type: integer
@@ -1077,6 +1924,7 @@ components:
           type: integer
     ProfesionalesPaginados:
       type: object
+      required: [data, pagination]
       properties:
         data:
           type: array
@@ -1084,3 +1932,168 @@ components:
             $ref: '#/components/schemas/ProfesionalResumen'
         pagination:
           $ref: '#/components/schemas/Paginacion'
+    Resena:
+      type: object
+      required:
+        - idResena
+        - citaId
+        - clienteId
+        - profesionalId
+        - puntuacion
+        - comentario
+        - creadoEn
+      properties:
+        idResena:
+          type: integer
+          minimum: 1
+        citaId:
+          type: integer
+          minimum: 1
+        clienteId:
+          type: integer
+          minimum: 1
+        profesionalId:
+          type: integer
+          minimum: 1
+        puntuacion:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comentario:
+          type: string
+          nullable: true
+        creadoEn:
+          type: string
+          format: date-time
+    ResenasPaginadas:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Resena'
+        pagination:
+          $ref: '#/components/schemas/Paginacion'
+    TramoHorario:
+      type: object
+      required:
+        - diaSemana
+        - horaInicio
+        - horaFin
+      properties:
+        diaSemana:
+          type: integer
+          minimum: 0
+          maximum: 6
+          description: 0 es domingo.
+        horaInicio:
+          type: string
+          pattern: ^(?:[01][0-9]|2[0-3]):[0-5][0-9]$
+        horaFin:
+          type: string
+          pattern: ^(?:[01][0-9]|2[0-3]):[0-5][0-9]$
+    DiaBloqueado:
+      type: object
+      required:
+        - idDiaBloqueado
+        - profesionalId
+        - fecha
+        - motivo
+      properties:
+        idDiaBloqueado:
+          type: integer
+          minimum: 1
+        profesionalId:
+          type: integer
+          minimum: 1
+        fecha:
+          type: string
+          format: date
+        motivo:
+          type: string
+          nullable: true
+    Mensaje:
+      type: object
+      required:
+        - idMensaje
+        - conversacionId
+        - emisorId
+        - texto
+        - leido
+        - creadoEn
+      properties:
+        idMensaje:
+          type: integer
+          minimum: 1
+        conversacionId:
+          type: integer
+          minimum: 1
+        emisorId:
+          type: integer
+          minimum: 1
+        texto:
+          type: string
+        leido:
+          type: boolean
+        creadoEn:
+          type: string
+          format: date-time
+    MensajesPaginados:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mensaje'
+        pagination:
+          $ref: '#/components/schemas/Paginacion'
+    ConversacionResumen:
+      type: object
+      required:
+        - idConversacion
+        - interlocutorId
+        - nombre
+        - foto
+        - noLeidos
+        - ultimoMensaje
+      properties:
+        idConversacion:
+          type: integer
+          minimum: 1
+        interlocutorId:
+          type: integer
+          minimum: 1
+        nombre:
+          type: string
+        foto:
+          type: string
+          nullable: true
+        noLeidos:
+          type: integer
+          minimum: 0
+        ultimoMensaje:
+          nullable: true
+          type: object
+          properties:
+            idMensaje:
+              type: integer
+              minimum: 1
+            emisorId:
+              type: integer
+              minimum: 1
+            texto:
+              type: string
+            creadoEn:
+              type: string
+              format: date-time
+          required:
+            - idMensaje
+            - emisorId
+            - texto
+            - creadoEn
