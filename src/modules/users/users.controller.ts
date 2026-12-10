@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { listUsers, findUserById, updateUser, deleteUser, updateMe } from './users.service.js';
+import { listUsers, findUserById, updateUser, deleteUser, updateMe, cambiarFoto } from './users.service.js';
 
 export async function listUsersCtrl(_req: Request, res: Response) {
   try {
@@ -98,4 +98,16 @@ export async function updateMeCtrl(req: Request, res: Response) {
   }
 }
 
-
+export async function cambiarFotoCtrl(req: Request, res: Response) {
+  try {
+    const id = Number(req.user!.sub);
+    const user = await cambiarFoto(id, req.file!);
+    res.json(user);
+  } catch (error: any) {
+    if (error.code === 'P2025') {
+      return res.status(404).json({ message: 'Usuario no encontrado' });
+    }
+    console.error(error);
+    res.status(502).json({ message: 'No se ha podido subir la foto' });
+  }
+}

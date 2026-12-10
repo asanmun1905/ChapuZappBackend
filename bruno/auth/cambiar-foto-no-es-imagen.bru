@@ -1,0 +1,23 @@
+meta {
+  name: Cambiar foto - no es imagen (400)
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/users/me/foto
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  foto: @file(archivos/no-es-imagen.txt)
+}
+
+assert {
+  res.status: eq 400
+}

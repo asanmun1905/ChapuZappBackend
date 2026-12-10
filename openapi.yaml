@@ -32,8 +32,6 @@ tags:
     description: Propuesta pendiente de implementación (SCRUM-77).
   - name: Borrador · Agenda
     description: Propuesta pendiente de implementación (SCRUM-78).
-  - name: Borrador · Perfil
-    description: Propuesta pendiente de implementación (SCRUM-94).
   - name: Borrador · Chat
     description: Propuesta pendiente de implementación (SCRUM-80).
 paths:
@@ -266,6 +264,51 @@ paths:
           $ref: '#/components/responses/UsuarioNoEncontrado'
         '500':
           $ref: '#/components/responses/ErrorInterno'
+  /api/users/me/foto:
+    put:
+      tags: [Users]
+      summary: Cambiar la foto de perfil del usuario conectado
+      description: Recibe una imagen JPG, PNG o WebP de 2 MB como máximo en el campo "foto", la sube a Cloudinary (carpeta chapuzapp/usuarios, nombre usuario-ID) y guarda su dirección en el campo foto. Como el nombre es siempre el mismo, la foto anterior se sustituye.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [foto]
+              properties:
+                foto:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Foto cambiada; devuelve el usuario con la nueva dirección
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+        '400':
+          description: Falta la foto, no es JPG/PNG/WebP o pasa de 2 MB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: La foto debe ser JPG, PNG o WebP
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '404':
+          $ref: '#/components/responses/UsuarioNoEncontrado'
+        '502':
+          description: No se ha podido subir la foto o guardar su dirección
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: No se ha podido subir la foto
   /api/users/{id}:
     parameters:
       - name: id
@@ -1259,57 +1302,6 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: Día bloqueado inexistente.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          $ref: '#/components/responses/ErrorInterno'
-  /api/users/me/foto:
-    post:
-      tags:
-        - Borrador · Perfil
-      summary: Subir o sustituir la foto de perfil
-      description: Pendiente de implementación (SCRUM-94). Recibe una imagen JPG, PNG o WebP, sube la nueva foto a
-        Cloudinary y actualiza el campo foto del usuario. Si había otra foto gestionada por Cloudinary, se retira
-        al sustituirla. El límite de tamaño se fijará en SCRUM-94.
-      x-status: planned
-      x-jira: SCRUM-94
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required:
-                - foto
-              properties:
-                foto:
-                  type: string
-                  format: binary
-      responses:
-        '200':
-          description: Operación correcta
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Usuario'
-        '400':
-          description: Falta la imagen, el formato no es válido o supera el límite.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeSolicitud'
-        '401':
-          description: Falta el JWT, no es válido o ha caducado.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Usuario inexistente.
           content:
             application/json:
               schema:
