@@ -35,6 +35,10 @@ export async function updateUserCtrl(req: Request, res: Response) {
       return res.status(400).json({ message: 'ID inválido' });
     }
     
+    if (id !== req.user!.sub) {
+      return res.status(403).json({ message: 'Solo puedes modificar tu propio usuario' });
+    }
+    
     const user = await updateUser(id, req.body);
     res.json(user);
   } catch (error: any) {
@@ -54,6 +58,9 @@ export async function deleteUserCtrl(req: Request, res: Response) {
     if (isNaN(id)) {
       return res.status(400).json({ message: 'ID inválido' });
     }
+    if (id !== req.user!.sub) {
+      return res.status(403).json({ message: 'Solo puedes modificar tu propio usuario' });
+    }
     
     await deleteUser(id);
     res.status(204).send();
@@ -61,6 +68,19 @@ export async function deleteUserCtrl(req: Request, res: Response) {
     if (error.code === 'P2025') {
       return res.status(404).json({ message: 'Usuario no encontrado' });
     }
+    res.status(500).json({ message: error.message });
+  }
+}
+
+export async function getMeCtrl(req: Request, res: Response) {
+  try {
+    const id = Number(req.user!.sub);
+    const user = await findUserById(id);
+    if (!user) {
+      return res.status(404).json({ message: 'Usuario no encontrado' });
+    }
+    res.json(user);
+  } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
 }

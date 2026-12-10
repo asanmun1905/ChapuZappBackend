@@ -38,13 +38,14 @@ export async function login(email: string, password: string) {
 
   return {
     usuario: {
-      usuario: {
-        idUsuario: user.idUsuario,
-        nombre: user.nombre,
-        email: user.email,
-        rol: user.rol,
-        creadoEn: user.creadoEn,
-      },
+      idUsuario: user.idUsuario,
+      nombre: user.nombre,
+      email: user.email,
+      rol: user.rol,
+      telefono: user.telefono,
+      ciudad: user.ciudad,
+      foto: user.foto,
+      creadoEn: user.creadoEn,
     },
     token,
   };

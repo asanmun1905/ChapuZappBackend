@@ -1,0 +1,25 @@
+meta {
+  name: Editar otro usuario (403)
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/api/users/2
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "nombre": "Intento de cambio"
+  }
+}
+
+assert {
+  res.status: eq 403
+}

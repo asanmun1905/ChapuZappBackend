@@ -15,7 +15,7 @@ export const loginSchema = z.object({
 });
 
 export const updateUserSchema = z.object({
-  name: z.string().min(2, 'El nombre debe tener al menos 2 caracteres').optional(),
+  nombre: z.string().min(2, 'El nombre debe tener al menos 2 caracteres').optional(),
   email: z.string().email('Email inválido').optional(),
 });
 
