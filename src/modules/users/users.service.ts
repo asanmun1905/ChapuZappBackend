@@ -1,5 +1,6 @@
 import { prisma } from '../../config/db.js';
 import type { Rol } from '@prisma/client';
+import { cloudinary } from '../../config/cloudinary.js';
 
 // Campos que devolvemos al exterior. passwordHash NO está: nunca sale de la API.
 const camposPublicos = {
@@ -53,6 +54,23 @@ export async function updateMe(
   return prisma.usuario.update({
     where: { idUsuario },
     data,
+    select: camposPublicos,
+  });
+}
+
+export async function cambiarFoto(idUsuario: number, archivo: Express.Multer.File) {
+  const imagen = `data:${archivo.mimetype};base64,${archivo.buffer.toString('base64')}`;
+
+  const subida = await cloudinary.uploader.upload(imagen, {
+    folder: 'chapuzapp/usuarios',
+    public_id: `usuario-${idUsuario}`,
+    overwrite: true,
+    invalidate: true,
+  });
+
+  return prisma.usuario.update({
+    where: { idUsuario },
+    data: { foto: subida.secure_url },
     select: camposPublicos,
   });
 }
