@@ -1,0 +1,22 @@
+meta {
+  name: Crear reseña - sin token (401)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/citas/5/resena
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "puntuacion": 5,
+    "comentario": "Sin token"
+  }
+}
+
+assert {
+  res.status: eq 401
+}

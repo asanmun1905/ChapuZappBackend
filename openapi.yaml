@@ -28,8 +28,8 @@ tags:
     description: Búsqueda, filtros, paginación y detalle de profesionales
   - name: Sectores
     description: Listado de sectores de actividad
-  - name: Borrador · Reseñas
-    description: Propuesta pendiente de implementación (SCRUM-77).
+  - name: Reseñas
+    description: Valorar citas completadas y listar reseñas de profesionales (SCRUM-77).
   - name: Borrador · Agenda
     description: Propuesta pendiente de implementación (SCRUM-78).
   - name: Borrador · Chat
@@ -840,11 +840,10 @@ paths:
   /api/citas/{citaId}/resena:
     post:
       tags:
-        - Borrador · Reseñas
+        - Reseñas
       summary: Reseñar una cita completada
-      description: Pendiente de implementación (SCRUM-77). Requiere rol CLIENTE y ser titular de la cita. Crea una
+      description: Requiere rol CLIENTE y ser titular de la cita. Crea una
         sola reseña por cita y actualiza la valoración media del profesional.
-      x-status: planned
       x-jira: SCRUM-77
       security:
         - bearerAuth: []
@@ -913,10 +912,9 @@ paths:
   /api/profesionales/{id}/resenas:
     get:
       tags:
-        - Borrador · Reseñas
+        - Reseñas
       summary: Listar reseñas de un profesional
-      description: Pendiente de implementación (SCRUM-77). Devuelve las reseñas del profesional paginadas.
-      x-status: planned
+      description: Devuelve las reseñas del profesional paginadas.
       x-jira: SCRUM-77
       security: []
       parameters:

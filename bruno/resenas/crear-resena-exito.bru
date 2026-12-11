@@ -1,0 +1,28 @@
+meta {
+  name: Crear reseña - éxito (201)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/citas/5/resena
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "puntuacion": 5,
+    "comentario": "Servicio rápido y muy profesional."
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.idResena: isNumber
+  res.body.puntuacion: eq 5
+}

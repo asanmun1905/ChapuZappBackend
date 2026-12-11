@@ -1,0 +1,26 @@
+meta {
+  name: Crear reseña - ya reseñada (409)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/citas/1/resena
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "puntuacion": 4,
+    "comentario": "Intento de reseña duplicada"
+  }
+}
+
+assert {
+  res.status: eq 409
+}

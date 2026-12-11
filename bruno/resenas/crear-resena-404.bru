@@ -1,0 +1,26 @@
+meta {
+  name: Crear reseña - cita inexistente (404)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/citas/99999/resena
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "puntuacion": 5,
+    "comentario": "Cita que no existe"
+  }
+}
+
+assert {
+  res.status: eq 404
+}
