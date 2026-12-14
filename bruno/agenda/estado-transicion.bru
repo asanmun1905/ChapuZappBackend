@@ -1,0 +1,23 @@
+meta {
+  name: Transición no permitida (409)
+  type: http
+  seq: 23
+}
+
+patch {
+  url: {{baseUrl}}/api/profesionales/me/agenda/citas/{{idCitaAgenda}}/estado
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenProfesional}}
+}
+
+body:json {
+  {"estado": "CANCELADA"}
+}
+
+assert {
+  res.status: eq 409
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Días bloqueados - listar (200)
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/profesionales/me/dias-bloqueados
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenProfesional}}
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+}

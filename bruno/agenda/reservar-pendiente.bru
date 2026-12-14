@@ -1,0 +1,36 @@
+meta {
+  name: Reservar - nace PENDIENTE (201)
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/api/citas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "profesionalId": {{profesionalId}}, "servicioId": {{servicioId}}, "inicio": "{{inicioAgenda}}" }
+}
+
+script:pre-request {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + 70 + Math.floor(Math.random() * 180));
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() + 1);
+  d.setUTCHours(10, 0, 0, 0);
+  bru.setVar("inicioAgenda", d.toISOString());
+}
+
+script:post-response {
+  bru.setVar("idCitaAgenda", res.body.idCita);
+}
+
+assert {
+  res.status: eq 201
+  res.body.estado: eq PENDIENTE
+}

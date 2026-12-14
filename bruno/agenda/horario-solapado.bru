@@ -1,0 +1,23 @@
+meta {
+  name: Horario - tramos solapados (400)
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{baseUrl}}/api/profesionales/me/horario
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenProfesional}}
+}
+
+body:json {
+  {"tramos": [{"diaSemana": 1, "horaInicio": "09:00", "horaFin": "14:00"}, {"diaSemana": 1, "horaInicio": "13:00", "horaFin": "19:00"}]}
+}
+
+assert {
+  res.status: eq 400
+}

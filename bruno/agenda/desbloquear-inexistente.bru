@@ -1,0 +1,19 @@
+meta {
+  name: Desbloquear día no bloqueado (404)
+  type: http
+  seq: 17
+}
+
+delete {
+  url: {{baseUrl}}/api/profesionales/me/dias-bloqueados/{{diaBloqueo}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenProfesional}}
+}
+
+assert {
+  res.status: eq 404
+}
