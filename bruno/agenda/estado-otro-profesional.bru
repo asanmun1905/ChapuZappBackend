@@ -1,0 +1,23 @@
+meta {
+  name: Cita de otro profesional (403)
+  type: http
+  seq: 20
+}
+
+patch {
+  url: {{baseUrl}}/api/profesionales/me/agenda/citas/{{idCitaAgenda}}/estado
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOtroProfesional}}
+}
+
+body:json {
+  {"estado": "PROGRAMADA"}
+}
+
+assert {
+  res.status: eq 403
+}

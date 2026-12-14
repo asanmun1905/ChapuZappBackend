@@ -1,0 +1,23 @@
+meta {
+  name: Bloquear día repetido (409)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/profesionales/me/dias-bloqueados
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenProfesional}}
+}
+
+body:json {
+  { "fecha": "{{diaBloqueo}}" }
+}
+
+assert {
+  res.status: eq 409
+}

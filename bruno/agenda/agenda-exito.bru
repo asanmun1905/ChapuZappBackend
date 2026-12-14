@@ -1,0 +1,27 @@
+meta {
+  name: Agenda - éxito (200)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/profesionales/me/agenda?desde={{desde}}&hasta={{hasta}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenProfesional}}
+}
+
+script:pre-request {
+  const d = new Date();
+  bru.setVar("desde", d.toISOString().slice(0, 10));
+  d.setUTCDate(d.getUTCDate() + 365);
+  bru.setVar("hasta", d.toISOString().slice(0, 10));
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+}

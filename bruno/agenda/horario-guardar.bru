@@ -1,0 +1,24 @@
+meta {
+  name: Horario - guardar (200)
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/api/profesionales/me/horario
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenProfesional}}
+}
+
+body:json {
+  {"tramos": [{"diaSemana": 1, "horaInicio": "09:00", "horaFin": "14:00"}, {"diaSemana": 1, "horaInicio": "16:00", "horaFin": "19:00"}, {"diaSemana": 2, "horaInicio": "09:00", "horaFin": "14:00"}, {"diaSemana": 2, "horaInicio": "16:00", "horaFin": "19:00"}, {"diaSemana": 3, "horaInicio": "09:00", "horaFin": "14:00"}, {"diaSemana": 3, "horaInicio": "16:00", "horaFin": "19:00"}, {"diaSemana": 4, "horaInicio": "09:00", "horaFin": "14:00"}, {"diaSemana": 4, "horaInicio": "16:00", "horaFin": "19:00"}, {"diaSemana": 5, "horaInicio": "09:00", "horaFin": "14:00"}, {"diaSemana": 5, "horaInicio": "16:00", "horaFin": "19:00"}]}
+}
+
+assert {
+  res.status: eq 200
+  res.body.length: eq 10
+}

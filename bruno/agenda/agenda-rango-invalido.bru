@@ -1,0 +1,19 @@
+meta {
+  name: Agenda - rango invertido (400)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/profesionales/me/agenda?desde=2026-12-31&hasta=2026-12-01
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenProfesional}}
+}
+
+assert {
+  res.status: eq 400
+}

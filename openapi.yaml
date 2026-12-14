@@ -30,8 +30,8 @@ tags:
     description: Listado de sectores de actividad
   - name: Borrador · Reseñas
     description: Propuesta pendiente de implementación (SCRUM-77).
-  - name: Borrador · Agenda
-    description: Propuesta pendiente de implementación (SCRUM-78).
+  - name: Agenda
+    description: Agenda, horario y días bloqueados del profesional.
   - name: Borrador · Chat
     description: Propuesta pendiente de implementación (SCRUM-80).
 paths:
@@ -495,7 +495,7 @@ paths:
     post:
       tags: [Citas]
       summary: Reservar una cita
-      description: Reserva una franja libre de un profesional para el cliente conectado. Solo pueden reservar usuarios con rol CLIENTE. La hora de inicio debe ser en punto, futura y estar entre las franjas libres (ver disponibilidad). La cita se crea ocupando 1 hora y queda en estado PROGRAMADA. El cuerpo admite únicamente profesionalId, servicioId e inicio. Todas las horas están en UTC.
+      description: Reserva una franja libre de un profesional para el cliente conectado. Solo pueden reservar usuarios con rol CLIENTE. La hora de inicio debe ser en punto, futura y estar entre las franjas libres (ver disponibilidad). La cita se crea ocupando 1 hora y queda en estado PENDIENTE. El cuerpo admite únicamente profesionalId, servicioId e inicio. Todas las horas están en UTC.
       security:
         - bearerAuth: []
       requestBody:
@@ -522,7 +522,7 @@ paths:
                 servicioId: 1
                 inicio: '2026-12-01T10:00:00.000Z'
                 fin: '2026-12-01T11:00:00.000Z'
-                estado: PROGRAMADA
+                estado: PENDIENTE
                 creadoEn: '2026-11-23T11:12:41.370Z'
         '400':
           description: Datos inválidos (errors), fecha pasada u hora de inicio que no es en punto (message).
@@ -965,12 +965,10 @@ paths:
   /api/profesionales/me/agenda:
     get:
       tags:
-        - Borrador · Agenda
+        - Agenda
       summary: Consultar la agenda del profesional conectado
-      description: Pendiente de implementación (SCRUM-78). Devuelve solo las citas del profesional autenticado. Las
+      description: Devuelve solo las citas del profesional autenticado. Las
         fechas desde y hasta delimitan un rango inclusivo de días UTC.
-      x-status: planned
-      x-jira: SCRUM-78
       security:
         - bearerAuth: []
       parameters:
@@ -994,7 +992,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Cita'
+                  $ref: '#/components/schemas/CitaAgenda'
         '400':
           description: Rango de fechas no válido.
           content:
@@ -1018,12 +1016,10 @@ paths:
   /api/profesionales/me/agenda/citas/{id}/estado:
     patch:
       tags:
-        - Borrador · Agenda
+        - Agenda
       summary: Cambiar el estado de una cita de la agenda
-      description: Pendiente de implementación (SCRUM-78). Permite aceptar una cita pendiente, rechazarla o marcar
+      description: Permite aceptar una cita pendiente, rechazarla o marcar
         una cita programada como completada.
-      x-status: planned
-      x-jira: SCRUM-78
       security:
         - bearerAuth: []
       parameters:
@@ -1054,7 +1050,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Cita'
+                $ref: '#/components/schemas/CitaAgenda'
         '400':
           description: ID o estado no válido.
           content:
@@ -1090,11 +1086,9 @@ paths:
   /api/profesionales/me/horario:
     get:
       tags:
-        - Borrador · Agenda
+        - Agenda
       summary: Consultar el horario semanal propio
-      description: Pendiente de implementación (SCRUM-78). Devuelve los turnos semanales del profesional autenticado.
-      x-status: planned
-      x-jira: SCRUM-78
+      description: Devuelve los turnos semanales del profesional autenticado.
       security:
         - bearerAuth: []
       responses:
@@ -1122,12 +1116,10 @@ paths:
           $ref: '#/components/responses/ErrorInterno'
     put:
       tags:
-        - Borrador · Agenda
+        - Agenda
       summary: Guardar el horario semanal propio
-      description: Pendiente de implementación (SCRUM-78). Sustituye el horario semanal. Los días sin turnos quedan
+      description: Sustituye el horario semanal. Los días sin turnos quedan
         sin disponibilidad.
-      x-status: planned
-      x-jira: SCRUM-78
       security:
         - bearerAuth: []
       requestBody:
@@ -1175,11 +1167,9 @@ paths:
   /api/profesionales/me/dias-bloqueados:
     get:
       tags:
-        - Borrador · Agenda
+        - Agenda
       summary: Listar días bloqueados
-      description: Pendiente de implementación (SCRUM-78). Devuelve los días bloqueados del profesional autenticado.
-      x-status: planned
-      x-jira: SCRUM-78
+      description: Devuelve los días bloqueados del profesional autenticado.
       security:
         - bearerAuth: []
       responses:
@@ -1207,11 +1197,9 @@ paths:
           $ref: '#/components/responses/ErrorInterno'
     post:
       tags:
-        - Borrador · Agenda
+        - Agenda
       summary: Bloquear un día
-      description: Pendiente de implementación (SCRUM-78). Impide ofrecer nuevas franjas de reserva para ese día.
-      x-status: planned
-      x-jira: SCRUM-78
+      description: Impide ofrecer nuevas franjas de reserva para ese día.
       security:
         - bearerAuth: []
       requestBody:
@@ -1265,11 +1253,9 @@ paths:
   /api/profesionales/me/dias-bloqueados/{fecha}:
     delete:
       tags:
-        - Borrador · Agenda
+        - Agenda
       summary: Desbloquear un día
-      description: Pendiente de implementación (SCRUM-78). Elimina el bloqueo de la fecha del profesional autenticado.
-      x-status: planned
-      x-jira: SCRUM-78
+      description: Elimina el bloqueo de la fecha del profesional autenticado.
       security:
         - bearerAuth: []
       parameters:
@@ -1765,6 +1751,22 @@ components:
         creadoEn:
           type: string
           format: date-time
+    CitaAgenda:
+      allOf:
+        - $ref: '#/components/schemas/Cita'
+        - type: object
+          required: [clienteNombre, servicioNombre, direccion, nota]
+          properties:
+            clienteNombre:
+              type: string
+            servicioNombre:
+              type: string
+            direccion:
+              type: string
+              nullable: true
+            nota:
+              type: string
+              nullable: true
     CitaDetalle:
       type: object
       required: [idCita, inicio, fin, estado, servicio, profesional]

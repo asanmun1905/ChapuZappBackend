@@ -1,0 +1,15 @@
+meta {
+  name: Agenda - sin token (401)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/profesionales/me/agenda?desde={{desde}}&hasta={{hasta}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}

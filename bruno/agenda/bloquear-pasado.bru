@@ -1,0 +1,23 @@
+meta {
+  name: Bloquear día pasado (400)
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/profesionales/me/dias-bloqueados
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenProfesional}}
+}
+
+body:json {
+  { "fecha": "2026-01-05" }
+}
+
+assert {
+  res.status: eq 400
+}
