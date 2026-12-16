@@ -14,6 +14,8 @@ export const crearCitaSchema = z
     inicio: z.iso.datetime({
       message: 'El inicio debe ser una fecha ISO en UTC, por ejemplo 2026-12-01T09:00:00Z',
     }),
+    direccion: z.string().trim().max(200).nullish(),
+    nota: z.string().trim().max(500).nullish(),
   })
   .strict();
 
