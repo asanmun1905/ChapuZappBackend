@@ -1,0 +1,19 @@
+meta {
+  name: Borrar servicio - inexistente (404)
+  type: http
+  seq: 10
+}
+
+delete {
+  url: {{baseUrl}}/api/profesionales/me/servicios/99999
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 404
+}

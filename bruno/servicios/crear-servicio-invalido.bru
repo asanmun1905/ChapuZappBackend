@@ -1,0 +1,27 @@
+meta {
+  name: Crear servicio - datos inválidos (400)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/profesionales/me/servicios
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "nombre": "Test",
+    "precio": -10,
+    "duracionMin": 5
+  }
+}
+
+assert {
+  res.status: eq 400
+}
