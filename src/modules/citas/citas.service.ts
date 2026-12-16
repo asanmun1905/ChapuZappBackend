@@ -74,7 +74,7 @@ export async function obtenerDisponibilidad({ profesionalId, fecha }: Disponibil
   return { profesionalId, fecha, franjas };
 }
 
-export async function crearCita(clienteId: number, { profesionalId, servicioId, inicio }: CrearCitaInput) {
+export async function crearCita(clienteId: number, { profesionalId, servicioId, inicio, direccion, nota }: CrearCitaInput) {
   // 1. ¿El servicio existe y es de ese profesional?
   const servicio = await prisma.servicio.findFirst({
     where: { idServicio: servicioId, profesionalId },
@@ -108,6 +108,8 @@ export async function crearCita(clienteId: number, { profesionalId, servicioId, 
       inicio: fechaInicio,
       fin: new Date(fechaInicio.getTime() + HORA_EN_MS),
       estado: EstadoCita.PENDIENTE,
+      direccion: direccion ?? null,
+      nota: nota ?? null,
     },
   });
 }
