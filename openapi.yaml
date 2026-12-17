@@ -28,12 +28,12 @@ tags:
     description: Búsqueda, filtros, paginación y detalle de profesionales
   - name: Sectores
     description: Listado de sectores de actividad
-  - name: Borrador · Reseñas
-    description: Propuesta pendiente de implementación (SCRUM-77).
+  - name: Reseñas
+    description: Valorar citas completadas y listar reseñas de profesionales (SCRUM-77).
   - name: Agenda
     description: Agenda, horario y días bloqueados del profesional.
-  - name: Borrador · Chat
-    description: Propuesta pendiente de implementación (SCRUM-80).
+  - name: Chat
+    description: Conversaciones y mensajes entre cliente y profesional (SCRUM-80).
 paths:
   /health:
     get:
@@ -840,11 +840,10 @@ paths:
   /api/citas/{citaId}/resena:
     post:
       tags:
-        - Borrador · Reseñas
+        - Reseñas
       summary: Reseñar una cita completada
-      description: Pendiente de implementación (SCRUM-77). Requiere rol CLIENTE y ser titular de la cita. Crea una
+      description: Requiere rol CLIENTE y ser titular de la cita. Crea una
         sola reseña por cita y actualiza la valoración media del profesional.
-      x-status: planned
       x-jira: SCRUM-77
       security:
         - bearerAuth: []
@@ -913,10 +912,9 @@ paths:
   /api/profesionales/{id}/resenas:
     get:
       tags:
-        - Borrador · Reseñas
+        - Reseñas
       summary: Listar reseñas de un profesional
-      description: Pendiente de implementación (SCRUM-77). Devuelve las reseñas del profesional paginadas.
-      x-status: planned
+      description: Devuelve las reseñas del profesional paginadas.
       x-jira: SCRUM-77
       security: []
       parameters:
@@ -1297,11 +1295,10 @@ paths:
   /api/conversaciones:
     get:
       tags:
-        - Borrador · Chat
+        - Chat
       summary: Listar mis conversaciones
-      description: Pendiente de implementación (SCRUM-80). Devuelve las conversaciones del usuario, su último mensaje
-        y el número de no leídos.
-      x-status: planned
+      description: Devuelve las conversaciones del usuario conectado (como cliente o como profesional), con los datos
+        del interlocutor, su último mensaje y el número de no leídos. Ordenadas de la más reciente a la más antigua.
       x-jira: SCRUM-80
       security:
         - bearerAuth: []
@@ -1324,11 +1321,10 @@ paths:
           $ref: '#/components/responses/ErrorInterno'
     post:
       tags:
-        - Borrador · Chat
+        - Chat
       summary: Abrir o crear una conversación
-      description: Pendiente de implementación (SCRUM-80). Abre la conversación existente o crea una entre un cliente
+      description: Abre la conversación existente o crea una entre un cliente
         y un profesional. interlocutorId es idUsuario.
-      x-status: planned
       x-jira: SCRUM-80
       security:
         - bearerAuth: []
@@ -1374,11 +1370,10 @@ paths:
   /api/conversaciones/{id}/mensajes:
     get:
       tags:
-        - Borrador · Chat
+        - Chat
       summary: Listar mensajes de una conversación
-      description: Pendiente de implementación (SCRUM-80). Devuelve mensajes del más reciente al más antiguo, ordenados
+      description: Devuelve mensajes del más reciente al más antiguo, ordenados
         por fecha. Solo pueden consultar los participantes.
-      x-status: planned
       x-jira: SCRUM-80
       security:
         - bearerAuth: []
@@ -1439,10 +1434,9 @@ paths:
           $ref: '#/components/responses/ErrorInterno'
     post:
       tags:
-        - Borrador · Chat
+        - Chat
       summary: Enviar un mensaje
-      description: Pendiente de implementación (SCRUM-80). El emisor se obtiene del JWT y debe participar en la conversación.
-      x-status: planned
+      description: El emisor se obtiene del JWT y debe participar en la conversación.
       x-jira: SCRUM-80
       security:
         - bearerAuth: []
@@ -1465,6 +1459,8 @@ paths:
                 texto:
                   type: string
                   minLength: 1
+                  maxLength: 1000
+                  description: Se eliminan los espacios de los extremos antes de validar.
       responses:
         '201':
           description: Recurso creado
@@ -1501,11 +1497,10 @@ paths:
   /api/conversaciones/{id}/leidos:
     patch:
       tags:
-        - Borrador · Chat
+        - Chat
       summary: Marcar los mensajes recibidos como leídos
-      description: Pendiente de implementación (SCRUM-80). Marca como leídos los mensajes recibidos por el usuario
+      description: Marca como leídos los mensajes recibidos por el usuario
         conectado en esa conversación.
-      x-status: planned
       x-jira: SCRUM-80
       security:
         - bearerAuth: []
