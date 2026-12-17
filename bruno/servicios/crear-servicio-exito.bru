@@ -1,0 +1,37 @@
+meta {
+  name: Crear servicio - éxito (201)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/profesionales/me/servicios
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "nombre": "Instalación de termo eléctrico",
+    "descripcion": "Montaje y conexión de termo eléctrico estándar.",
+    "precio": 75,
+    "duracionMin": 90
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.idServicio) {
+    bru.setEnvVar("servicioId", String(res.body.idServicio));
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.idServicio: isNumber
+  res.body.precio: eq 75
+  res.body.duracionMin: eq 90
+}

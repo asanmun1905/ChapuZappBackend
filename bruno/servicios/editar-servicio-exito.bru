@@ -1,0 +1,28 @@
+meta {
+  name: Editar servicio - éxito (200)
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/api/profesionales/me/servicios/{{servicioId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "precio": 80,
+    "duracionMin": 120
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.precio: eq 80
+  res.body.duracionMin: eq 120
+}

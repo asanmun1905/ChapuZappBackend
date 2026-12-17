@@ -1,0 +1,26 @@
+meta {
+  name: Crear reseña - cita no completada (409)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/citas/8/resena
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "puntuacion": 5,
+    "comentario": "La cita aún no está completada"
+  }
+}
+
+assert {
+  res.status: eq 409
+}

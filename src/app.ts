@@ -11,7 +11,11 @@ import citasRoutes from './modules/citas/citas.routes.js';
 import profesionalesRoutes from './modules/profesionales/profesionales.routes.js';
 import sectoresRoutes from './modules/sectores/sectores.routes.js';
 import agendaRoutes from './modules/agenda/agenda.routes.js';
+<<<<<<< HEAD
 import conversacionesRoutes from './modules/conversaciones/conversaciones.routes.js';
+=======
+import serviciosRoutes from './modules/servicios/servicios.routes.js';
+>>>>>>> 6490cede5505f9dd8249c3b4a8e82dcdb10d5369
 
 const app = express();
 
@@ -37,6 +41,7 @@ app.use(
 app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/citas', citasRoutes);
+app.use('/api/profesionales/me/servicios', serviciosRoutes);
 app.use('/api/profesionales/me', agendaRoutes);
 app.use('/api/profesionales', profesionalesRoutes);
 app.use('/api/sectores', sectoresRoutes);

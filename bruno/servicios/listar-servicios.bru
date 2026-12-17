@@ -1,0 +1,20 @@
+meta {
+  name: Listar mis servicios (200)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/profesionales/me/servicios
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+}

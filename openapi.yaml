@@ -32,8 +32,15 @@ tags:
     description: Valorar citas completadas y listar reseñas de profesionales (SCRUM-77).
   - name: Agenda
     description: Agenda, horario y días bloqueados del profesional.
+<<<<<<< HEAD
   - name: Chat
     description: Conversaciones y mensajes entre cliente y profesional (SCRUM-80).
+=======
+  - name: Servicios
+    description: Catálogo de servicios y tarifas del profesional conectado (SCRUM-99).
+  - name: Borrador · Chat
+    description: Propuesta pendiente de implementación (SCRUM-80).
+>>>>>>> 6490cede5505f9dd8249c3b4a8e82dcdb10d5369
 paths:
   /health:
     get:
@@ -1292,6 +1299,196 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/ErrorInterno'
+  /api/profesionales/me/servicios:
+    get:
+      tags:
+        - Servicios
+      summary: Listar mis servicios
+      description: Devuelve los servicios y tarifas del profesional autenticado. Requiere rol PROFESIONAL.
+      x-jira: SCRUM-99
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Operación correcta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServicioProfesional'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no tiene rol PROFESIONAL.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      tags:
+        - Servicios
+      summary: Crear un servicio
+      description: Crea un servicio en el catálogo del profesional autenticado. Requiere rol PROFESIONAL.
+      x-jira: SCRUM-99
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearServicioRequest'
+      responses:
+        '201':
+          description: Servicio creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicioProfesional'
+        '400':
+          description: Datos no válidos (nombre, precio o duracionMin).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no tiene rol PROFESIONAL.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Ya existe un servicio con ese nombre para el profesional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/profesionales/me/servicios/{id}:
+    patch:
+      tags:
+        - Servicios
+      summary: Editar un servicio propio
+      description: Actualiza nombre, descripción, precio o duración de un servicio del profesional autenticado. Requiere rol PROFESIONAL.
+      x-jira: SCRUM-99
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarServicioRequest'
+      responses:
+        '200':
+          description: Servicio actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicioProfesional'
+        '400':
+          description: ID o datos no válidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no es profesional o el servicio pertenece a otro profesional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Servicio no encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Ya existe un servicio con ese nombre para el profesional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    delete:
+      tags:
+        - Servicios
+      summary: Borrar un servicio propio
+      description: Elimina un servicio del profesional autenticado (si no tiene citas asociadas). Requiere rol PROFESIONAL.
+      x-jira: SCRUM-99
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '204':
+          description: Servicio eliminado sin cuerpo
+        '400':
+          description: ID no válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeSolicitud'
+        '401':
+          description: Falta el JWT, no es válido o ha caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no es profesional o el servicio pertenece a otro profesional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Servicio no encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: No se puede borrar un servicio con citas asociadas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /api/conversaciones:
     get:
       tags:
@@ -1826,6 +2023,67 @@ components:
           type: number
         duracionMin:
           type: integer
+    ServicioProfesional:
+      type: object
+      required: [idServicio, profesionalId, nombre, descripcion, precio, duracionMin, creadoEn]
+      properties:
+        idServicio:
+          type: integer
+        profesionalId:
+          type: integer
+        nombre:
+          type: string
+        descripcion:
+          type: string
+          nullable: true
+        precio:
+          type: number
+        duracionMin:
+          type: integer
+        creadoEn:
+          type: string
+          format: date-time
+    CrearServicioRequest:
+      type: object
+      required: [nombre, precio, duracionMin]
+      additionalProperties: false
+      properties:
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 120
+        descripcion:
+          type: string
+          maxLength: 500
+          nullable: true
+        precio:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 999999.99
+        duracionMin:
+          type: integer
+          minimum: 15
+          maximum: 480
+    ActualizarServicioRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 120
+        descripcion:
+          type: string
+          maxLength: 500
+          nullable: true
+        precio:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 999999.99
+        duracionMin:
+          type: integer
+          minimum: 15
+          maximum: 480
     Horario:
       type: object
       required: [idHorario, diaSemana, horaInicio, horaFin]

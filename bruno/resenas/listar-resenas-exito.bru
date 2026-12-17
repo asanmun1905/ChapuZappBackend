@@ -1,0 +1,22 @@
+meta {
+  name: Listar reseñas de profesional - éxito (200)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/profesionales/1/resenas?page=1&limit=10
+  body: none
+  auth: none
+}
+
+params:query {
+  page: 1
+  limit: 10
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+  res.body.pagination.page: eq 1
+}
