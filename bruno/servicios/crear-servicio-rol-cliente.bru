@@ -1,0 +1,27 @@
+meta {
+  name: Crear servicio - rol cliente (403)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/profesionales/me/servicios
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+body:json {
+  {
+    "nombre": "Servicio no permitido",
+    "precio": 40,
+    "duracionMin": 60
+  }
+}
+
+assert {
+  res.status: eq 403
+}
