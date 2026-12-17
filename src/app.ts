@@ -11,6 +11,7 @@ import citasRoutes from './modules/citas/citas.routes.js';
 import profesionalesRoutes from './modules/profesionales/profesionales.routes.js';
 import sectoresRoutes from './modules/sectores/sectores.routes.js';
 import agendaRoutes from './modules/agenda/agenda.routes.js';
+import conversacionesRoutes from './modules/conversaciones/conversaciones.routes.js';
 
 const app = express();
 
@@ -39,7 +40,7 @@ app.use('/api/citas', citasRoutes);
 app.use('/api/profesionales/me', agendaRoutes);
 app.use('/api/profesionales', profesionalesRoutes);
 app.use('/api/sectores', sectoresRoutes);
-
+app.use('/api/conversaciones', conversacionesRoutes);
 
 app.use(errorHandler);
 
