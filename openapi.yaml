@@ -497,7 +497,7 @@ paths:
     post:
       tags: [Citas]
       summary: Reservar una cita
-      description: Reserva una franja libre de un profesional para el cliente conectado. Solo pueden reservar usuarios con rol CLIENTE. La hora de inicio debe ser en punto, futura y estar entre las franjas libres (ver disponibilidad). La cita se crea ocupando 1 hora y queda en estado PENDIENTE. El cuerpo admite únicamente profesionalId, servicioId e inicio. Todas las horas están en UTC.
+      description: Reserva una franja libre de un profesional para el cliente conectado. Solo pueden reservar usuarios con rol CLIENTE. La hora de inicio debe ser en punto, futura y estar entre las franjas libres (ver disponibilidad). La cita se crea ocupando 1 hora y queda en estado PENDIENTE. El cuerpo admite profesionalId, servicioId e inicio y, de forma opcional, direccion y nota. Todas las horas están en UTC.
       security:
         - bearerAuth: []
       requestBody:
@@ -1897,6 +1897,14 @@ components:
           type: string
           format: date-time
           description: Inicio de la cita, en UTC y en hora en punto (por ejemplo 2026-12-01T10:00:00Z).
+        direccion:
+          type: string
+          nullable: true
+          maxLength: 200
+        nota:
+          type: string
+          nullable: true
+          maxLength: 500
     Franja:
       type: object
       required: [inicio, fin]
