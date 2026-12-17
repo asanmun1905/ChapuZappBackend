@@ -1,0 +1,15 @@
+meta {
+  name: Mis conversaciones - sin token (401)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/conversaciones
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}

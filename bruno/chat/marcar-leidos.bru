@@ -1,0 +1,19 @@
+meta {
+  name: Marcar leídos - el profesional lee el chat (204)
+  type: http
+  seq: 14
+}
+
+patch {
+  url: {{baseUrl}}/api/conversaciones/{{conversacionId}}/leidos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenProfesionalChat}}
+}
+
+assert {
+  res.status: eq 204
+}

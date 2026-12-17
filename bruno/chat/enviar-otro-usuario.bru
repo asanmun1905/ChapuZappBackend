@@ -1,0 +1,23 @@
+meta {
+  name: Enviar mensaje - usuario que no participa (403)
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/conversaciones/{{conversacionId}}/mensajes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenLucia}}
+}
+
+body:json {
+  { "texto": "Me cuelo" }
+}
+
+assert {
+  res.status: eq 403
+}

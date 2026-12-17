@@ -1,0 +1,23 @@
+meta {
+  name: Enviar mensaje - texto vacío (400)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/conversaciones/{{conversacionId}}/mensajes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+body:json {
+  { "texto": "   " }
+}
+
+assert {
+  res.status: eq 400
+}

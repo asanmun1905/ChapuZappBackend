@@ -1,0 +1,19 @@
+meta {
+  name: Mensajes - limit mayor que 50 (400)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/conversaciones/{{conversacionId}}/mensajes?limit=99
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+assert {
+  res.status: eq 400
+}

@@ -1,0 +1,25 @@
+meta {
+  name: Abrir conversación Lucía con el profesional (200)
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/conversaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenLucia}}
+}
+
+body:json {
+  { "interlocutorId": {{idProfesional}} }
+}
+
+assert {
+  res.status: eq 200
+  res.body.idConversacion: isNumber
+  res.body.nombre: isString
+}
