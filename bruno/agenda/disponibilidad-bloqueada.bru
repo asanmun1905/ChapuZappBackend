@@ -1,0 +1,20 @@
+meta {
+  name: Disponibilidad en día bloqueado - sin franjas (200)
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/citas/disponibilidad?profesionalId={{profesionalId}}&fecha={{diaBloqueo}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.franjas.length: eq 0
+}

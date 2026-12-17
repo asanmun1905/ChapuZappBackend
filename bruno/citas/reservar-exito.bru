@@ -32,6 +32,6 @@ script:post-response {
 
 assert {
   res.status: eq 201
-  res.body.estado: eq PROGRAMADA
+  res.body.estado: eq PENDIENTE
   res.body.idCita: isNumber
 }

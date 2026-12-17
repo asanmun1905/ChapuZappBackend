@@ -1,0 +1,25 @@
+meta {
+  name: Aceptar cita (200)
+  type: http
+  seq: 21
+}
+
+patch {
+  url: {{baseUrl}}/api/profesionales/me/agenda/citas/{{idCitaAgenda}}/estado
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenProfesional}}
+}
+
+body:json {
+  {"estado": "PROGRAMADA"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq PROGRAMADA
+  res.body.clienteNombre: isString
+}

@@ -14,6 +14,9 @@ export class HttpError extends Error {
 
 const HORA_EN_MS = 60 * 60 * 1000;
 
+// "09:30" -> 9.5
+const aHoras = (hhmm: string) => Number(hhmm.slice(0, 2)) + Number(hhmm.slice(3, 5)) / 60;
+
 export async function obtenerDisponibilidad({ profesionalId, fecha }: DisponibilidadQuery) {
   // 1. ¿Existe el profesional?
   const profesional = await prisma.profesional.findUnique({
@@ -26,6 +29,12 @@ export async function obtenerDisponibilidad({ profesionalId, fecha }: Disponibil
   const finDia = new Date(inicioDia.getTime() + 24 * HORA_EN_MS);
   const diaSemana = inicioDia.getUTCDay();
 
+  // Si el profesional ha bloqueado el día, no hay franjas
+  const bloqueado = await prisma.diaBloqueado.findFirst({
+    where: { profesionalId, fecha: inicioDia },
+  });
+  if (bloqueado) return { profesionalId, fecha, franjas: [] };
+
   // 3. Turnos en los que trabaja ese día (por ejemplo 09:00-14:00 y 16:00-19:00)
   const turnos = await prisma.horario.findMany({
     where: { profesionalId, diaSemana },
@@ -36,7 +45,7 @@ export async function obtenerDisponibilidad({ profesionalId, fecha }: Disponibil
   const citas = await prisma.cita.findMany({
     where: {
       profesionalId,
-      estado: EstadoCita.PROGRAMADA,
+      estado: { not: EstadoCita.CANCELADA },
       inicio: { gte: inicioDia, lt: finDia },
     },
   });
@@ -46,8 +55,8 @@ export async function obtenerDisponibilidad({ profesionalId, fecha }: Disponibil
   const franjas: { inicio: string; fin: string }[] = [];
 
   for (const turno of turnos) {
-    const horaInicio = Number(turno.horaInicio.slice(0, 2)); // "09:00" -> 9
-    const horaFin = Number(turno.horaFin.slice(0, 2)); // "14:00" -> 14
+    const horaInicio = Math.ceil(aHoras(turno.horaInicio)); // 09:30 -> 10
+    const horaFin = Math.floor(aHoras(turno.horaFin)); // 14:30 -> 14
 
     for (let hora = horaInicio; hora < horaFin; hora++) {
       const inicio = new Date(`${fecha}T${String(hora).padStart(2, '0')}:00:00Z`);
@@ -65,7 +74,7 @@ export async function obtenerDisponibilidad({ profesionalId, fecha }: Disponibil
   return { profesionalId, fecha, franjas };
 }
 
-export async function crearCita(clienteId: number, { profesionalId, servicioId, inicio }: CrearCitaInput) {
+export async function crearCita(clienteId: number, { profesionalId, servicioId, inicio, direccion, nota }: CrearCitaInput) {
   // 1. ¿El servicio existe y es de ese profesional?
   const servicio = await prisma.servicio.findFirst({
     where: { idServicio: servicioId, profesionalId },
@@ -90,7 +99,7 @@ export async function crearCita(clienteId: number, { profesionalId, servicioId, 
   const libre = franjas.some((f) => f.inicio === fechaInicio.toISOString());
   if (!libre) throw new HttpError(409, 'La franja seleccionada no está disponible');
 
-  // 5. Se crea la cita ocupando 1 hora. El profesional podrá ampliarla después.
+  // 5. Se crea la cita ocupando 1 hora, pendiente de que el profesional la acepte
   return prisma.cita.create({
     data: {
       clienteId,
@@ -98,6 +107,9 @@ export async function crearCita(clienteId: number, { profesionalId, servicioId, 
       servicioId,
       inicio: fechaInicio,
       fin: new Date(fechaInicio.getTime() + HORA_EN_MS),
+      estado: EstadoCita.PENDIENTE,
+      direccion: direccion ?? null,
+      nota: nota ?? null,
     },
   });
 }
@@ -105,12 +117,12 @@ export async function crearCita(clienteId: number, { profesionalId, servicioId, 
 export async function listarMisCitas(clienteId: number, { tipo }: MisCitasQuery) {
   const ahora = new Date();
 
-  // proximas: citas programadas que aún no han empezado
+  // proximas: citas pendientes o confirmadas que aún no han empezado
   // pasadas: el historial (citas que ya pasaron o que se cancelaron)
   // sin tipo: todas
   const filtro =
     tipo === 'proximas'
-      ? { estado: EstadoCita.PROGRAMADA, inicio: { gte: ahora } }
+      ? { estado: { in: [EstadoCita.PENDIENTE, EstadoCita.PROGRAMADA] }, inicio: { gte: ahora } }
       : tipo === 'pasadas'
         ? { OR: [{ inicio: { lt: ahora } }, { estado: EstadoCita.CANCELADA }] }
         : {};
@@ -160,8 +172,8 @@ export async function cancelarCita(clienteId: number, idCita: number) {
     throw new HttpError(409, 'La cita ya está cancelada');
   }
 
-  // 4. Las citas pasadas no se cancelan
-  if (cita.inicio <= new Date()) {
+  // 4. Las citas pasadas o ya completadas no se cancelan
+  if (cita.estado === EstadoCita.COMPLETADA || cita.inicio <= new Date()) {
     throw new HttpError(400, 'No se puede cancelar una cita pasada');
   }
 
