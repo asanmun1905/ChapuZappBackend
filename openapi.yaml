@@ -32,15 +32,10 @@ tags:
     description: Valorar citas completadas y listar reseñas de profesionales (SCRUM-77).
   - name: Agenda
     description: Agenda, horario y días bloqueados del profesional.
-<<<<<<< HEAD
   - name: Chat
     description: Conversaciones y mensajes entre cliente y profesional (SCRUM-80).
-=======
   - name: Servicios
     description: Catálogo de servicios y tarifas del profesional conectado (SCRUM-99).
-  - name: Borrador · Chat
-    description: Propuesta pendiente de implementación (SCRUM-80).
->>>>>>> 6490cede5505f9dd8249c3b4a8e82dcdb10d5369
 paths:
   /health:
     get:
