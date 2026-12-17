@@ -1,0 +1,15 @@
+meta {
+  name: Listar reseñas de profesional - inexistente (404)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/profesionales/99999/resenas
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
