@@ -1,0 +1,23 @@
+meta {
+  name: Abrir conversación con usuario inexistente (404)
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/api/conversaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenLucia}}
+}
+
+body:json {
+  { "interlocutorId": 999999 }
+}
+
+assert {
+  res.status: eq 404
+}

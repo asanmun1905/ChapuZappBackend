@@ -1,0 +1,25 @@
+meta {
+  name: Login profesional - guarda token e id (200)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  { "email": "profesional@chapuzapp.test", "password": "Chapuzapp123" }
+}
+
+script:post-response {
+  bru.setEnvVar("tokenProfesionalChat", res.body.token);
+  bru.setEnvVar("idProfesional", res.body.usuario.idUsuario);
+}
+
+assert {
+  res.status: eq 200
+  res.body.token: isString
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Mensajes - conversación inexistente (404)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/conversaciones/999999/mensajes
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+assert {
+  res.status: eq 404
+}

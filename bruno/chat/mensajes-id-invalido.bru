@@ -1,0 +1,19 @@
+meta {
+  name: Mensajes - id no numérico (400)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/conversaciones/abc/mensajes
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+assert {
+  res.status: eq 400
+}

@@ -1,0 +1,25 @@
+meta {
+  name: Mis conversaciones - guarda la primera (200)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/conversaciones
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+script:post-response {
+  bru.setEnvVar("conversacionId", res.body[0].idConversacion);
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+  res.body[0].ultimoMensaje: isDefined
+}

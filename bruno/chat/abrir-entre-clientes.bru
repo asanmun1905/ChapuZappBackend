@@ -1,0 +1,23 @@
+meta {
+  name: Abrir conversación entre dos clientes (400)
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/api/conversaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenLucia}}
+}
+
+body:json {
+  { "interlocutorId": {{idCliente}} }
+}
+
+assert {
+  res.status: eq 400
+}

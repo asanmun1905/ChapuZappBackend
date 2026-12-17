@@ -1,0 +1,25 @@
+meta {
+  name: Enviar mensaje (201)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/conversaciones/{{conversacionId}}/mensajes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenCliente}}
+}
+
+body:json {
+  { "texto": "Hola, ¿te viene bien el jueves?" }
+}
+
+assert {
+  res.status: eq 201
+  res.body.texto: eq "Hola, ¿te viene bien el jueves?"
+  res.body.leido: eq false
+}

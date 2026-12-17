@@ -1,0 +1,23 @@
+meta {
+  name: Abrir conversación sin interlocutorId (400)
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/api/conversaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenLucia}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 400
+}

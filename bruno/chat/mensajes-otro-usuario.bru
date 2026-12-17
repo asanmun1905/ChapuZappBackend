@@ -1,0 +1,19 @@
+meta {
+  name: Mensajes - usuario que no participa (403)
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/conversaciones/{{conversacionId}}/mensajes
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenLucia}}
+}
+
+assert {
+  res.status: eq 403
+}
